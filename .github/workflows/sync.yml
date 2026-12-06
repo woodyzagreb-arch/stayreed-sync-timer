@@ -1,0 +1,21 @@
+# Outside timer for Stayreed: every 15 minutes asks Stayreed to re-read all platform calendars.
+# Needs the repository secret STAYREED_CRON_SECRET (same value as CRON_SECRET in Vercel).
+name: stayreed-calendar-sync
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+concurrency:
+  group: stayreed-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Call Stayreed
+        env:
+          SECRET: ${{ secrets.STAYREED_CRON_SECRET }}
+        run: |
+          out=$(curl -sS --fail-with-body -m 90 --retry 2 --retry-delay 10 -H "Authorization: Bearer $SECRET" https://stayreed.vercel.app/api/cron/sync)
+          echo "$out"
